@@ -1,0 +1,17 @@
+# Dataset (42 MB) — data_utils.prepare_data() indirir
+data/
+
+# Eğitilmiş modeller büyük — Drive'daki models/ klasöründe tutulur
+models/*.keras
+models/*.h5
+
+# Önceki dönemin notebook/raporları (başka öğrencilere ait, sadece yerel referans)
+reference/
+
+# Ekibin çektiği gerçek fotoğraflar Drive'da kalır
+real_photos/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
