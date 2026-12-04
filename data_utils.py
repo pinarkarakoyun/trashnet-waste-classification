@@ -194,11 +194,13 @@ def preprocess_mobilenet(img):
 
 PREPROCESS = {"custom": preprocess_custom, "mobilenet": preprocess_mobilenet}
 
-# Geometrik augmentation katmanları (bir kez oluşturulur, seed sabit)
+# Geometrik augmentation katmanları (bir kez oluşturulur, seed sabit).
+# fill_mode="nearest": "reflect" kenardaki nesnelerin ayna kopyasını köşelere çiziyordu;
+# nearest boşluğu kenar (≈ beyaz arka plan) rengiyle doldurur.
 _geo_aug = tf.keras.Sequential([
     tf.keras.layers.RandomFlip("horizontal_and_vertical", seed=SEED),
-    tf.keras.layers.RandomRotation(0.15, fill_mode="reflect", seed=SEED),  # ±27°
-    tf.keras.layers.RandomZoom(0.15, fill_mode="reflect", seed=SEED),
+    tf.keras.layers.RandomRotation(0.15, fill_mode="nearest", seed=SEED),  # ±27°
+    tf.keras.layers.RandomZoom(0.15, fill_mode="nearest", seed=SEED),
 ], name="geo_aug")
 
 
@@ -206,10 +208,18 @@ def color_jitter(img):
     """
     Renk augmentation'ı. img: float32, [0,255], şekil (224,224,3).
 
-    TODO(Pınar): Hangi renk dönüşümlerini, ne şiddette uygulayacağımıza karar ver.
-    Şu an sadece parlaklık var (PDF'teki minimum).
+    Amaç: farklı ışık koşullarına dayanıklılık, ama materyali ayırt eden renk
+    ipuçlarını BOZMADAN:
+      - Parlaklık ±%15 ve kontrast 0.85–1.15: farklı oda ışığı / pozlama
+      - Doygunluk 0.85–1.15 (hafif): kamera beyaz dengesi farkları
+      - Hue (renk tonu) KULLANILMIYOR: kahverengi karton → yeşil, mavi plastik → kırmızı
+        olursa model karton/kağıt ve cam/plastik ayrımında kullandığı rengi kaybeder.
+    Şiddetler bilerek düşük: TrashNet'te ışık zaten sabit, aşırı jitter gerçekçi değil.
     """
     img = tf.image.random_brightness(img, max_delta=0.15 * 255)
+    img = tf.image.random_contrast(img, lower=0.85, upper=1.15)
+    img = tf.clip_by_value(img, 0.0, 255.0)          # saturation [0,255] dışını sevmez
+    img = tf.image.random_saturation(img, lower=0.85, upper=1.15)
     return img
 
 
