@@ -192,7 +192,22 @@ def preprocess_mobilenet(img):
     return tf.keras.applications.mobilenet_v2.preprocess_input(img)
 
 
-PREPROCESS = {"custom": preprocess_custom, "mobilenet": preprocess_mobilenet}
+def preprocess_efficientnet(img):
+    """
+    EfficientNetB0: Keras modeli Rescaling + Normalization'ı KENDİ İÇİNDE yapar,
+    bu yüzden girdi [0,255] kalır. preprocess_input burada bilerek "hiçbir şey yapmaz";
+    /255 uygulanırsa model değerleri ikinci kez küçültür ve başarı çöker.
+    """
+    return tf.keras.applications.efficientnet.preprocess_input(img)
+
+
+def preprocess_resnet(img):
+    """ResNet50 ('caffe'): RGB→BGR + ImageNet kanal ortalaması çıkarılır, ölçekleme YOK."""
+    return tf.keras.applications.resnet50.preprocess_input(img)
+
+
+PREPROCESS = {"custom": preprocess_custom, "mobilenet": preprocess_mobilenet,
+              "efficientnet": preprocess_efficientnet, "resnet": preprocess_resnet}
 
 # Geometrik augmentation katmanları (bir kez oluşturulur, seed sabit).
 # fill_mode="nearest": "reflect" kenardaki nesnelerin ayna kopyasını köşelere çiziyordu;
@@ -242,7 +257,7 @@ def make_dataset(df, data_root, mode="custom", augment_data=False, shuffle=False
                  batch_size=BATCH_SIZE):
     """DataFrame → tf.data.Dataset of (image, label_idx). Label'lar sparse (int)."""
     if mode not in PREPROCESS:
-        raise ValueError(f"mode 'custom' veya 'mobilenet' olmalı, gelen: {mode}")
+        raise ValueError(f"mode {sorted(PREPROCESS)} içinden olmalı, gelen: {mode}")
     preprocess = PREPROCESS[mode]
     paths = [os.path.join(data_root, p) for p in df["filepath"]]
     labels = df["label_idx"].astype("int32").values

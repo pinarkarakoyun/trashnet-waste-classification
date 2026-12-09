@@ -1,6 +1,10 @@
 # Recyclable Waste Classification with Lightweight CNNs (TrashNet)
 
-Custom CNN ile MobileNetV2'yi TrashNet üzerinde karşılaştırıyoruz (2.527 görüntü, 6 sınıf). Class weighting ve augmentation'ın az örnekli sınıflara (özellikle **trash**) etkisini ölçüyoruz.
+Sıfırdan eğitilen hafif bir Custom CNN'i üç pretrained CNN ile (MobileNetV2, EfficientNetB0, ResNet50) TrashNet üzerinde karşılaştırıyoruz (2.527 görüntü, 6 sınıf). Class weighting ve augmentation'ın az örnekli sınıflara (özellikle **trash**) etkisini ölçüyoruz.
+
+**Çalıştırma sırası:** `01` (bir kez) → `02`, `03`, `06` (paralel, ayrı Colab hesapları) → `04` → `05`.
+
+**Teslim: 15 Aralık.** Hocanın workflow'undaki teslim listesi: kod ve notebook'lar, bağımlılıklar ve çalıştırma adımları, dataset kaynağı ve split bilgisi, model ağırlıkları (ya da link), rapor, eğitim eğrileri, karşılaştırma tablosu, örnek tahminler, slaytlar, çalışan demo ve **bireysel katkı tablosu**.
 
 ## Klasör yapısı (Drive: `MyDrive/TrashNet_Project/`)
 
@@ -13,6 +17,7 @@ notebooks/
   03_mobilenetv2_template.ipynb  # K3: hazır şablon → 03_mobilenetv2_<isim>.ipynb olarak kopyalayın
   04_evaluation_template.ipynb   # K4: hazır şablon → 04_evaluation_<isim>.ipynb olarak kopyalayın
   05_demo_template.ipynb         # K5: hazır şablon → 05_demo_<isim>.ipynb olarak kopyalayın
+  06_pretrained_comparison_template.ipynb  # EfficientNetB0 + ResNet50 (FE → FT), 03 ile aynı protokol
 splits/   train.csv  val.csv  test.csv   # HERKES BUNLARI KULLANIR
 real_photos/<sınıf>/*.jpg                # K5 gerçek ortam deneyi (ekip çeker)
 results/  results.csv                    # her deney = 1 satır
@@ -52,7 +57,7 @@ eu.log_result(PROJECT_DIR, model, res, model_path=f"{PROJECT_DIR}/models/customc
 | SEED | 42 (`du.set_seed()`) |
 | Görüntü | 224×224×3 |
 | Split | stratified 70/15/15, `splits/*.csv`. Kendi split'inizi yapmayın |
-| Ön işleme | custom → `/255`, MobileNetV2 → `preprocess_input`. `mode=` parametresi bunu halleder |
+| Ön işleme | `mode=` parametresi halleder: `custom` → `/255`, `mobilenet` → [-1,1], `efficientnet` → [0,255] (normalizasyon model içinde), `resnet` → BGR + ortalama çıkarma |
 | Augmentation | sadece train'e uygulanır (`augment=True` val/test'i etkilemez) |
 | Test seti | sadece final değerlendirmede kullanılır. Epoch/LR seçimi val ile yapılır |
 | Ana metrik | macro-F1 (accuracy ikincil) |
@@ -86,10 +91,19 @@ eu.log_result(PROJECT_DIR, model, res, model_path=f"{PROJECT_DIR}/models/customc
 
 `results.csv`'de aynı model adı tekrar loglanırsa eski satır güncellenir. Notebook'u yeniden çalıştırmak tabloyu kirletmez.
 
+## 06 · Pretrained karşılaştırma (EfficientNetB0 + ResNet50)
+
+Hocanın workflow'u en az **3 pretrained CNN** istiyor. MobileNetV2 03'te eğitiliyor, diğer ikisi burada. Akış:
+1. Her backbone'un ön işleme aralığı assert ile kontrol edilir.
+2. Her backbone için FE (base donuk, LR 1e-3) ve ardından FT (BN donuk, LR 1e-5) yapılır. EfficientNetB0'da `block6a`'dan, ResNet50'de `conv5`'ten itibaren katmanlar açılır. Epoch sınırı ve callback'ler 03 ile aynı.
+3. Varsayılan ayar `COMBOS = [(0, 0)]`, yani 03'teki FE/FT baseline'ıyla aynı. Zaman kalırsa `(1, 1)` eklenir.
+4. Tüm koşular test edilip `results.csv`'ye yazılır. `results/pretrained_comparison.csv`'de 3 backbone × FE/FT tek tabloda toplanır.
+5. Validation'a göre en iyisi `models/<backbone>_best.keras` + `.json` olarak kaydedilir. 04 bunları otomatik alır.
+
 ## K4 · Değerlendirme şablonu
 
 `04_evaluation_template.ipynb` K2 ve K3 bittikten sonra çalıştırılır. Eğitim yapmaz, birkaç dakika sürer. İçeriği:
-1. En iyi iki modeli aynı test setinde değerlendirir. Sonuçları `results/final_comparison.csv`'ye yazar. Süreleri aynı oturumda **GPU ve CPU'da** yeniden ölçer.
+1. Final modelleri (Custom CNN + bulunan pretrained'ler, en fazla 4) aynı test setinde değerlendirir. Sonuçları `results/final_comparison.csv`'ye yazar. Süreleri aynı oturumda **GPU ve CPU'da** yeniden ölçer.
 2. Grafikler: tüm deneylerin macro-F1'i, boyut ile macro-F1 scatter (log ölçek), sınıf bazında F1.
 3. Bootstrap ile %95 güven aralıkları (macro-F1 ve trash recall).
 4. Aug × CW etkisi: trash precision ve recall, model ailesi bazında.

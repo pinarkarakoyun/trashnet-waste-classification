@@ -1,0 +1,8 @@
+# Colab'da hepsi hazır gelir; yerelde çalıştırmak için:  pip install -r requirements.txt
+tensorflow>=2.15
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+gradio   # opsiyonel: 05'teki tarayıcı demosu (RUN_GRADIO = True)
