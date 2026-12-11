@@ -214,7 +214,7 @@ PREPROCESS = {"custom": preprocess_custom, "mobilenet": preprocess_mobilenet,
 # nearest boşluğu kenar (≈ beyaz arka plan) rengiyle doldurur.
 _geo_aug = tf.keras.Sequential([
     tf.keras.layers.RandomFlip("horizontal_and_vertical", seed=SEED),
-    tf.keras.layers.RandomRotation(0.15, fill_mode="nearest", seed=SEED),  # ±27°
+    tf.keras.layers.RandomRotation(0.15, fill_mode="nearest", seed=SEED),  # 0.15 × 360° → ±54°
     tf.keras.layers.RandomZoom(0.15, fill_mode="nearest", seed=SEED),
 ], name="geo_aug")
 
