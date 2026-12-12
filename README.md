@@ -1,31 +1,31 @@
 # Recyclable Waste Classification with Lightweight CNNs (TrashNet)
 
-Sıfırdan eğitilen hafif bir Custom CNN'i üç pretrained CNN ile (MobileNetV2, EfficientNetB0, ResNet50) TrashNet üzerinde karşılaştırıyoruz (2.527 görüntü, 6 sınıf). Class weighting ve augmentation'ın az örnekli sınıflara (özellikle **trash**) etkisini ölçüyoruz.
+We compare a lightweight Custom CNN trained from scratch with three pretrained CNNs (MobileNetV2, EfficientNetB0, ResNet50) on TrashNet (2,527 images, 6 classes). We measure the effect of class weighting and augmentation on under-represented classes, especially **trash**.
 
-**Çalıştırma sırası:** `01` (bir kez) → `02`, `03`, `06` (paralel, ayrı Colab hesapları) → `04` → `05`.
+**Run order:** `01` (once) → `02`, `03`, `06` (in parallel, separate Colab accounts) → `04` → `05`.
 
-**Teslim: 15 Aralık.** Hocanın workflow'undaki teslim listesi: kod ve notebook'lar, bağımlılıklar ve çalıştırma adımları, dataset kaynağı ve split bilgisi, model ağırlıkları (ya da link), rapor, eğitim eğrileri, karşılaştırma tablosu, örnek tahminler, slaytlar, çalışan demo ve **bireysel katkı tablosu**.
+**Due: 15 December.** Deliverables: code and notebooks, dependencies and run instructions, dataset source and split details, model weights (or a link), report, training curves, comparison table, sample predictions, slides, a working demo and an **individual contribution table**.
 
-## Klasör yapısı (Drive: `MyDrive/TrashNet_Project/`)
+## Folder structure (Drive: `MyDrive/TrashNet_Project/`)
 
 ```
-data_utils.py          # ortak veri hattı (K1): indirme, split, tf.data, augmentation, class weight
-eval_utils.py          # ortak değerlendirme (K4): evaluate_model, model_size, inference_time, log_result
+data_utils.py          # shared data pipeline (K1): download, split, tf.data, augmentation, class weights
+eval_utils.py          # shared evaluation (K4): evaluate_model, model_size, inference_time, log_result
 notebooks/
-  01_data_pipeline_pinar.ipynb   # EDA + split (bir kez çalıştırılır)
-  02_custom_cnn_template.ipynb   # K2: hazır şablon → 02_custom_cnn_<isim>.ipynb olarak kopyalayın
-  03_mobilenetv2_template.ipynb  # K3: hazır şablon → 03_mobilenetv2_<isim>.ipynb olarak kopyalayın
-  04_evaluation_template.ipynb   # K4: hazır şablon → 04_evaluation_<isim>.ipynb olarak kopyalayın
-  05_demo_template.ipynb         # K5: hazır şablon → 05_demo_<isim>.ipynb olarak kopyalayın
-  06_pretrained_comparison_template.ipynb  # EfficientNetB0 + ResNet50 (FE → FT), 03 ile aynı protokol
-splits/   train.csv  val.csv  test.csv   # HERKES BUNLARI KULLANIR
-real_photos/<sınıf>/*.jpg                # K5 gerçek ortam deneyi (ekip çeker)
-results/  results.csv                    # her deney = 1 satır
+  01_data_pipeline_pinar.ipynb   # EDA + split (run once)
+  02_custom_cnn_template.ipynb   # K2: template → copy as 02_custom_cnn_<name>.ipynb
+  03_mobilenetv2_template.ipynb  # K3: template → copy as 03_mobilenetv2_<name>.ipynb
+  04_evaluation_template.ipynb   # K4: template → copy as 04_evaluation_<name>.ipynb
+  05_demo_template.ipynb         # K5: template → copy as 05_demo_<name>.ipynb
+  06_pretrained_comparison_template.ipynb  # EfficientNetB0 + ResNet50 (FE → FT), same protocol as 03
+splits/   train.csv  val.csv  test.csv   # EVERYONE USES THESE
+real_photos/<class>/*.jpg                # K5 real-world experiment (taken by the team)
+results/  results.csv                    # each experiment = 1 row
 figures/  models/  data/
-reference/                               # önceki dönemin notebook'ları (sadece yerel, repoda yok)
+reference/                               # notebooks from a previous term (local only, not in the repo)
 ```
 
-## Başlangıç (her notebook'un ilk hücresi)
+## Getting started (first cell of every notebook)
 
 ```python
 from google.colab import drive; drive.mount("/content/drive")
@@ -34,14 +34,14 @@ import sys; sys.path.append(PROJECT_DIR)
 import data_utils as du, eval_utils as eu
 du.set_seed()
 
-data_root = du.prepare_data(PROJECT_DIR)        # zip'i /content'e açar (~10 sn)
+data_root = du.prepare_data(PROJECT_DIR)        # extracts the zip to /content (~10 s)
 train_ds, val_ds, test_ds = du.get_datasets(PROJECT_DIR, data_root,
-                                            mode="custom",      # MobileNetV2 için "mobilenet"
-                                            augment=True)       # aug=0 deneyleri için False
+                                            mode="custom",      # "mobilenet" for MobileNetV2
+                                            augment=True)       # False for aug=0 experiments
 class_weights = du.get_class_weights(PROJECT_DIR)               # cw=1 → model.fit(class_weight=class_weights)
 ```
 
-Eğitimden sonra:
+After training:
 
 ```python
 model.save(f"{PROJECT_DIR}/models/customcnn_aug1_cw0.keras")
@@ -50,78 +50,78 @@ eu.log_result(PROJECT_DIR, model, res, model_path=f"{PROJECT_DIR}/models/customc
               aug=1, cw=0)
 ```
 
-## Ortak kurallar
+## Shared rules
 
-| Kural | Değer |
+| Rule | Value |
 |---|---|
 | SEED | 42 (`du.set_seed()`) |
-| Görüntü | 224×224×3 |
-| Split | stratified 70/15/15, `splits/*.csv`. Kendi split'inizi yapmayın |
-| Ön işleme | `mode=` parametresi halleder: `custom` → `/255`, `mobilenet` → [-1,1], `efficientnet` → [0,255] (normalizasyon model içinde), `resnet` → BGR + ortalama çıkarma |
-| Augmentation | sadece train'e uygulanır (`augment=True` val/test'i etkilemez) |
-| Test seti | sadece final değerlendirmede kullanılır. Epoch/LR seçimi val ile yapılır |
-| Ana metrik | macro-F1 (accuracy ikincil) |
-| Inference time | batch=1, 10 warm-up + 100 görüntü ortalaması, cihaz not edilir (`eu.inference_time`) |
-| Label formatı | sparse int → `loss="sparse_categorical_crossentropy"`, `Dense(6, softmax)` |
+| Image | 224×224×3 |
+| Split | stratified 70/15/15, `splits/*.csv`. Do not make your own split |
+| Preprocessing | handled by the `mode=` parameter: `custom` → `/255`, `mobilenet` → [-1,1], `efficientnet` → [0,255] (normalized inside the model), `resnet` → BGR + mean subtraction |
+| Augmentation | applied to train only (`augment=True` does not affect val/test) |
+| Test set | used only for the final evaluation. Epochs/LR are chosen on val |
+| Main metric | macro-F1 (accuracy is secondary) |
+| Inference time | batch=1, 10 warm-up + mean over 100 images, device recorded (`eu.inference_time`) |
+| Label format | sparse int → `loss="sparse_categorical_crossentropy"`, `Dense(6, softmax)` |
 
-**Sınıf sırası:** `cardboard, glass, metal, paper, plastic, trash` (indeks 0–5, `du.CLASS_NAMES`)
+**Class order:** `cardboard, glass, metal, paper, plastic, trash` (index 0–5, `du.CLASS_NAMES`)
 
-## Model boyutu nasıl ölçülüyor
+## How model size is measured
 
-`eu.model_size()` boyutu optimizer'sız temiz bir kopyadan ölçer. Eğitimden kalan `.keras` dosyaları Adam durumunu da içerdiği için ~3 kat büyük görünür (982K parametrelik model dosyada 11.9 MB, temiz hali 4.0 MB). Raporda `results.csv`'deki `size_mb` değerini kullanın, dosya boyutunu değil.
+`eu.model_size()` measures a clean copy without the optimizer. `.keras` files left from training also hold the Adam state, so they look ~3 times larger (the 982K-parameter model is 11.9 MB on disk, 4.0 MB when clean). In the report, use `size_mb` from `results.csv`, not the file size.
 
-## K2 · Custom CNN şablonu
+## K2 · Custom CNN template
 
-`02_custom_cnn_template.ipynb` uçtan uca hazır. Akışı şöyle:
-1. Referans CNN (7.45M param) ile hafif CNN (0.98M param) karşılaştırılır (aug0/cw0, **val** macro-F1).
-2. Seçilen mimariyle 4 deney yapılır (aug × cw).
-3. Test değerlendirmesi yapılır ve sonuçlar `results.csv`'ye yazılır.
-4. En iyi model `models/customcnn_best.keras` olarak kaydedilir, yanına bir `.json` dosyası (kaynak deney, `preprocess_mode`) yazılır.
+`02_custom_cnn_template.ipynb` is ready end to end. Steps:
+1. The reference CNN (7.45M params) and the lightweight CNN (0.98M params) are compared (aug0/cw0, **val** macro-F1).
+2. Four experiments are run with the selected architecture (aug × cw).
+3. The test evaluation is run and the results are written to `results.csv`.
+4. The best model is saved as `models/customcnn_best.keras`, with a `.json` file next to it (source run, `preprocess_mode`).
 
-Önce `QUICK_TEST = True` ile 2 epoch çalıştırıp kodun çalıştığını görün, sonra `False` yapıp gerçek eğitimi başlatın. T4'te tahminen 30–60 dk sürer. Markdown hücrelerindeki "Yorum" ve "Rapor notları" kısımları eğitimden sonra doldurulacak.
+First run 2 epochs with `QUICK_TEST = True` to check that the code works, then set it to `False` for the real training. It takes roughly 30–60 min on a T4. The "Comment" and "Report notes" markdown cells are filled in after training.
 
-## K3 · MobileNetV2 şablonu
+## K3 · MobileNetV2 template
 
-`03_mobilenetv2_template.ipynb` uçtan uca hazır. Akışı şöyle:
-1. Ön işleme kontrolü: girdi [-1,1] değilse assert hatası verir.
-2. Baseline'da FE (base donuk, LR 1e-3) ve ardından FT (ilk 100 katman ve tüm BatchNorm'lar donuk, LR 1e-5). İkisi val macro-F1 ile karşılaştırılır.
-3. Kazanan ayarla 4 deney yapılır. Colab süresi yetmezse `COMBOS` listesi kısaltılabilir.
-4. Test değerlendirmesi yapılır (FE ve FT baseline'larının ikisi de loglanır), sonuçlar `results.csv`'ye yazılır.
-5. `models/mobilenetv2_best.keras` ve `.json` kaydedilir. Yeniden yüklenen modelin aynı tahmini verdiği kontrol edilir.
+`03_mobilenetv2_template.ipynb` is ready end to end. Steps:
+1. Preprocessing check: an assert fails if the input is not in [-1,1].
+2. On the baseline, FE (frozen base, LR 1e-3) and then FT (first 100 layers and all BatchNorm layers frozen, LR 1e-5). The two are compared on val macro-F1.
+3. Four experiments are run with the winning phase. If Colab time runs out, the `COMBOS` list can be shortened.
+4. The test evaluation is run (both FE and FT baselines are logged) and the results are written to `results.csv`.
+5. `models/mobilenetv2_best.keras` and `.json` are saved. The reloaded model is checked to give the same predictions.
 
-`results.csv`'de aynı model adı tekrar loglanırsa eski satır güncellenir. Notebook'u yeniden çalıştırmak tabloyu kirletmez.
+If the same model name is logged again in `results.csv`, the old row is updated. Re-running a notebook does not clutter the table.
 
-## 06 · Pretrained karşılaştırma (EfficientNetB0 + ResNet50)
+## 06 · Pretrained comparison (EfficientNetB0 + ResNet50)
 
-Hocanın workflow'u en az **3 pretrained CNN** istiyor. MobileNetV2 03'te eğitiliyor, diğer ikisi burada. Akış:
-1. Her backbone'un ön işleme aralığı assert ile kontrol edilir.
-2. Her backbone için FE (base donuk, LR 1e-3) ve ardından FT (BN donuk, LR 1e-5) yapılır. EfficientNetB0'da `block6a`'dan, ResNet50'de `conv5`'ten itibaren katmanlar açılır. Epoch sınırı ve callback'ler 03 ile aynı.
-3. Varsayılan ayar `COMBOS = [(0, 0)]`, yani 03'teki FE/FT baseline'ıyla aynı. Zaman kalırsa `(1, 1)` eklenir.
-4. Tüm koşular test edilip `results.csv`'ye yazılır. `results/pretrained_comparison.csv`'de 3 backbone × FE/FT tek tabloda toplanır.
-5. Validation'a göre en iyisi `models/<backbone>_best.keras` + `.json` olarak kaydedilir. 04 bunları otomatik alır.
+The project workflow requires at least **3 pretrained CNNs**. MobileNetV2 is trained in 03, the other two here. Steps:
+1. The preprocessing range of each backbone is checked with an assert.
+2. For each backbone, FE (frozen base, LR 1e-3) and then FT (BN frozen, LR 1e-5). Layers are unfrozen from `block6a` in EfficientNetB0 and from `conv5` in ResNet50. The epoch limit and callbacks are the same as in 03.
+3. The default setting is `COMBOS = [(0, 0)]`, the same as the FE/FT baseline in 03. Add `(1, 1)` if time allows.
+4. All runs are tested and written to `results.csv`. `results/pretrained_comparison.csv` collects 3 backbones × FE/FT in one table.
+5. The best run on validation is saved as `models/<backbone>_best.keras` + `.json`. Notebook 04 picks these up automatically.
 
-## K4 · Değerlendirme şablonu
+## K4 · Evaluation template
 
-`04_evaluation_template.ipynb` K2 ve K3 bittikten sonra çalıştırılır. Eğitim yapmaz, birkaç dakika sürer. İçeriği:
-1. Final modelleri (Custom CNN + bulunan pretrained'ler, en fazla 4) aynı test setinde değerlendirir. Sonuçları `results/final_comparison.csv`'ye yazar. Süreleri aynı oturumda **GPU ve CPU'da** yeniden ölçer.
-2. Grafikler: tüm deneylerin macro-F1'i, boyut ile macro-F1 scatter (log ölçek), sınıf bazında F1.
-3. Bootstrap ile %95 güven aralıkları (macro-F1 ve trash recall).
-4. Aug × CW etkisi: trash precision ve recall, model ailesi bazında.
-5. Normalize confusion matrix, iki yönlü benzer çift karışma oranları (glass↔plastic, paper↔cardboard işaretli).
-6. Hata galerisi: en emin olunan 12 yanlış tahmin. Ayrıca iki modelin birlikte yanıldığı dosyaların listesi.
-7. Grad-CAM, doğru ve yanlış örnekler için.
+`04_evaluation_template.ipynb` is run after K2 and K3 are done. It does no training and takes a few minutes. Contents:
+1. Evaluates the final models (Custom CNN + available pretrained models, up to 4) on the same test set. Writes the results to `results/final_comparison.csv`. Re-measures latency in the same session on both **GPU and CPU**.
+2. Plots: macro-F1 of all experiments, size vs macro-F1 scatter (log scale), per-class F1.
+3. 95% bootstrap confidence intervals (macro-F1 and trash recall).
+4. Aug × CW effect: trash precision and recall per model family.
+5. Normalized confusion matrix and two-way confusion rates for similar pairs (glass↔plastic and paper↔cardboard are marked).
+6. Error gallery: the 12 most confident wrong predictions, plus a list of files that all models get wrong.
+7. Grad-CAM for correct and wrong examples.
 
-Markdown'daki tablo ve "Yorum" kısımları sonuçlara göre doldurulacak.
+The tables and "Comment" cells in the markdown are filled in from the results.
 
-## K5 · Demo şablonu
+## K5 · Demo template
 
-`05_demo_template.ipynb` K4'ten sonra çalıştırılır. İçeriği:
-1. **Upload demo:** `files.upload()` ile fotoğraf yüklenir, üç modelin (Custom CNN, MobileNetV2, EfficientNetB0) top-3 olasılık grafiği yan yana gösterilir. Telefon fotoğraflarının EXIF yönü düzeltiliyor; düzeltilmezse model fotoğrafı 90° dönük görür.
-2. **Gerçek ortam deneyi:** fotoğraflar `real_photos/<sınıf>/` klasörüne konur. Test doğruluğuyla karşılaştırma `results/real_photos_results.csv`'ye yazılır. HEIC desteklenmez, JPG kullanın.
-3. **Kontrollü arka plan testi:** test görüntülerinin beyaz zemini gri, ahşap ve renkli dokuyla değiştirilir. Nesne aynı kaldığı için başarıdaki düşüş doğrudan arka plana bağlanabilir. ⚠️ Maske beyaz kağıdı da arka plan sanabilir, bu yüzden paper sınıfındaki düşüşün bir kısmı yöntemden kaynaklanıyor olabilir.
-4. **Gradio** (opsiyonel, `RUN_GRADIO = True`): paylaşılabilir bir tarayıcı linki üretir.
-5. Discussion ve Conclusion taslakları: boşluklar sayılarla doldurulacak.
+`05_demo_template.ipynb` is run after K4. Contents:
+1. **Upload demo:** a photo is uploaded with `files.upload()` and the top-3 probability charts of the three models (Custom CNN, MobileNetV2, EfficientNetB0) are shown side by side. The EXIF orientation of phone photos is corrected; otherwise the model sees the photo rotated by 90°.
+2. **Real-world experiment:** photos go into `real_photos/<class>/`. The comparison with test accuracy is written to `results/real_photos_results.csv`. HEIC is not supported, use JPG.
+3. **Controlled background test:** the white background of the test images is replaced with gray, wood and colored texture. The object stays the same, so a drop in performance can be linked directly to the background. ⚠️ The mask may also treat white paper as background, so part of the drop in the paper class may come from the method.
+4. **Gradio** (optional, `RUN_GRADIO = True`): creates a shareable browser link.
+5. Discussion and Conclusion drafts: the blanks are filled in with the numbers.
 
-## Dikkat: trash test setinde az
+## Note: few trash images in the test set
 
-Trash sınıfının ~137 görüntüsünden test setine yalnızca **~20 tane** düşüyor. Yani tek bir görüntü trash recall'unu ~5 puan değiştirir. Class weight / augmentation etkisini yorumlarken bu belirsizlik raporda belirtilmeli. Mümkünse en iyi ayarları 2–3 farklı seed ile tekrarlayın.
+Of the ~137 images in the trash class, only **about 20** are in the test set. A single image therefore changes trash recall by ~5 points. The report must mention this uncertainty when interpreting the effect of class weights / augmentation. If possible, repeat the best settings with 2–3 different seeds.
