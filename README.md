@@ -116,7 +116,7 @@ Markdown'daki tablo ve "Yorum" kısımları sonuçlara göre doldurulacak.
 ## K5 · Demo şablonu
 
 `05_demo_template.ipynb` K4'ten sonra çalıştırılır. İçeriği:
-1. **Upload demo:** `files.upload()` ile fotoğraf yüklenir, iki modelin top-3 olasılık grafiği yan yana gösterilir. Telefon fotoğraflarının EXIF yönü düzeltiliyor; düzeltilmezse model fotoğrafı 90° dönük görür.
+1. **Upload demo:** `files.upload()` ile fotoğraf yüklenir, üç modelin (Custom CNN, MobileNetV2, EfficientNetB0) top-3 olasılık grafiği yan yana gösterilir. Telefon fotoğraflarının EXIF yönü düzeltiliyor; düzeltilmezse model fotoğrafı 90° dönük görür.
 2. **Gerçek ortam deneyi:** fotoğraflar `real_photos/<sınıf>/` klasörüne konur. Test doğruluğuyla karşılaştırma `results/real_photos_results.csv`'ye yazılır. HEIC desteklenmez, JPG kullanın.
 3. **Kontrollü arka plan testi:** test görüntülerinin beyaz zemini gri, ahşap ve renkli dokuyla değiştirilir. Nesne aynı kaldığı için başarıdaki düşüş doğrudan arka plana bağlanabilir. ⚠️ Maske beyaz kağıdı da arka plan sanabilir, bu yüzden paper sınıfındaki düşüşün bir kısmı yöntemden kaynaklanıyor olabilir.
 4. **Gradio** (opsiyonel, `RUN_GRADIO = True`): paylaşılabilir bir tarayıcı linki üretir.
