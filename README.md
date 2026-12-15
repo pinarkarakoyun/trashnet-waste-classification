@@ -6,6 +6,51 @@ We compare a lightweight Custom CNN trained from scratch with three pretrained C
 
 **Due: 15 December.** Deliverables: code and notebooks, dependencies and run instructions, dataset source and split details, model weights (or a link), report, training curves, comparison table, sample predictions, slides, a working demo and an **individual contribution table**.
 
+## Submission
+
+### Links
+
+| Item | Link |
+|---|---|
+| Report (PDF) | `<REPORT_LINK>` |
+| Slides | `<SLIDES_LINK>` |
+| Presentation video | `<VIDEO_LINK>` |
+| Final model weights (Drive, view access) | `<MODELS_DRIVE_LINK>` |
+
+### Final model weights
+
+The `.keras` files are not stored in git because of their size. Download them from the Drive link above into `models/`:
+
+| File | Model | Pretrained weights |
+|---|---|---|
+| `customcnn_best.keras` | Custom CNN trained from scratch | none |
+| `mobilenetv2_best.keras` | MobileNetV2 | ImageNet (`keras.applications`) |
+| `efficientnetb0_best.keras` | EfficientNetB0, fine-tuned | ImageNet (`keras.applications`) |
+| `resnet50_best.keras` | ResNet50, frozen backbone | ImageNet (`keras.applications`) |
+
+Each file has a `.json` file next to it that records the source run and the `preprocess_mode` the demo needs.
+
+### How to reproduce
+
+1. Copy this repository to `MyDrive/TrashNet_Project/` in Google Drive. To run it locally instead, use `pip install -r requirements.txt` (TensorFlow ≥ 2.15).
+2. **Dataset:** TrashNet ([garythung/trashnet](https://github.com/garythung/trashnet), `dataset-resized.zip`, 2,527 images, 6 classes). `du.prepare_data()` downloads it automatically. The fixed train/val/test split (1766/379/379, stratified 70/15/15, seed 42, 3 cross-class duplicates removed) is in `splits/*.csv`.
+3. **Demo only (no training):** put the weights in `models/` and run `notebooks/05_demo_template.ipynb` in Colab. Then upload a photo to get the predicted class.
+4. **Full pipeline:** `01` → `02`, `03`, `06` → `04` → `05`. A T4 GPU is recommended. Each training notebook takes about 30–60 minutes.
+
+### Individual contributions
+
+| Member | Role | Main contributions |
+|---|---|---|
+| Pınar Karakoyun (K1) | Coordinator, data pipeline | `data_utils.py`, notebook 01 (EDA, duplicate check, split), notebook 06 (EfficientNetB0 + ResNet50 FE/FT), slides |
+| Ada (K2) | Custom CNN | notebook 02: baseline and lightweight CNN, aug × class-weight experiments |
+| Yaren (K3) | MobileNetV2 | notebook 03: frozen backbone vs fine-tuning, aug × class-weight experiments |
+| Şevval (K4) | Evaluation | `eval_utils.py`, notebook 04: final comparison, confusion matrices, bootstrap CIs, Grad-CAM |
+| Tuğba (K5) | Demo, report merge | notebook 05: upload demo, real-photo and background tests, report merge |
+
+### Acknowledgements
+
+The dataset is TrashNet by Gary Thung and Mindy Yang. The pretrained backbones are ImageNet weights from `tf.keras.applications`. Notebooks from a previous term were used only as a reference and are not included in this repository.
+
 ## Folder structure (Drive: `MyDrive/TrashNet_Project/`)
 
 ```
