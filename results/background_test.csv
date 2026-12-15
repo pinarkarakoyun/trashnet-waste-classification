@@ -1,0 +1,5 @@
+background,Custom CNN,EfficientNetB0,MobileNetV2
+original,0.809,0.902,0.85
+gray,0.373,0.772,0.692
+wood,0.247,0.698,0.58
+colored texture,0.461,0.672,0.666

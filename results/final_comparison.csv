@@ -1,0 +1,5 @@
+model,source,macro_f1,accuracy,trash_recall,trash_precision,params_M,size_mb,ms_gpu,ms_cpu
+Custom CNN,customcnn_light_aug0_cw0,0.8088,0.8285,0.5714,0.8,0.9822,4.0105,1.836,33.3647
+MobileNetV2,mobilenetv2_ft_aug1_cw0,0.8395,0.8496,0.7619,0.7619,2.2657,9.6468,5.3149,45.7474
+EfficientNetB0,efficientnetb0_ft_aug0_cw0,0.9019,0.9156,0.7143,0.9375,4.0573,17.0686,8.2807,74.4759
+ResNet50,resnet50_fe_aug0_cw0,0.8993,0.9024,0.8571,0.9,23.6,95.0538,9.5041,141.956
